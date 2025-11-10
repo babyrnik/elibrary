@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Научная активность регионов России</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .table-container {
+            max-height: 80vh;
+            overflow: auto;
+        }
+        .table th {
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 10;
+        }
+        .search-box {
+            margin-bottom: 20px;
+        }
+        .export-btn {
+            margin-left: 10px;
+        }
+        .table-responsive {
+            font-size: 0.9rem;
+        }
+        .sortable {
+            cursor: pointer;
+        }
+        .sortable:hover {
+            background-color: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <h1 class="text-center mb-4">Научная активность регионов России</h1>
+        
+        <div class="row search-box">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <input type="text" id="searchInput" class="form-control" placeholder="Поиск по всем столбцам...">
+                    <button class="btn btn-outline-secondary" type="button" id="clearSearch">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-6 text-end">
+                <button class="btn btn-success export-btn" id="exportBtn">
+                    <i class="fas fa-download"></i> Экспорт в CSV
+                </button>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <div class="table-responsive">
+                <table class="table table-striped table-bordered table-hover" id="dataTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="sortable" data-sort="region">Регион <i class="fas fa-sort"></i></th>
+                            <th class="sortable" data-sort="country">Страна <i class="fas fa-sort"></i></th>
+                            <th class="sortable" data-sort="federal_district">Федеральный округ <i class="fas fa-sort"></i></th>
+                            <th class="sortable" data-sort="economic_region">Экономический район <i class="fas fa-sort"></i></th>
+                            <th class="sortable" data-sort="subject">Субъект РФ <i class="fas fa-sort"></i></th>
+                            <th class="sortable" data-sort="capital">Столица <i class="fas fa-sort"></i></th>
+                            <th class="sortable" data-sort="area">Площадь территории <i class="fas fa-sort"></i></th>
+                            <th class="sortable" data-sort="population">Население <i class="fas fa-sort"></i></th>
+                            <th class="sortable" data-sort="organizations">Число организаций <i class="fas fa-sort"></i></th>
+                            <th class="sortable" data-sort="authors">Число авторов научных публикаций <i class="fas fa-sort"></i></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Данные будут загружены через JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="row mt-3">
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="rowsPerPage">Строк на странице:</label>
+                    <select class="form-select form-select-sm d-inline-block w-auto" id="rowsPerPage">
+                        <option value="10">10</option>
+                        <option value="25" selected>25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-6 text-end">
+                <div id="paginationInfo" class="d-inline-block me-3"></div>
+                <div class="btn-group" id="paginationControls"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Данные регионов (сокращенный набор для примера)
+        const regionsData = [
+            {
+                region: "elib17",
+                country: "Российская Федерация",
+                federal_district: "Сибирский федеральный округ",
+                economic_region: "Западно-Сибирский",
+                subject: "Алтайский край",
+                capital: "Барнаул",
+                area: "167996 км2",
+                population: "2099186",
+                organizations: "101",
+                authors: "5389"
+            },
+            {
+                region: "elib23",
+                country: "Российская Федерация",
+                federal_district: "Дальневосточный федеральный округ",
+                economic_region: "Дальневосточный",
+                subject: "Амурская область",
+                capital: "Благовещенск",
+                area: "361908 км2",
+                population: "753046",
+                organizations: "21",
+                authors: "1764"
+            },
+            {
+                region: "elib24",
+                country: "Российская Федерация",
+                federal_district: "Северо-Западный федеральный округ",
+                economic_region: "Северный",
+                subject: "Архангельская область",
+                capital: "Архангельск",
+                area: "589913 км2",
+                population: "989434",
+                organizations: "45",
+                authors: "3011"
+            },
+            {
+                region: "elib25",
+                country: "Российская Федерация",
+                federal_district: "Южный федеральный округ",
+                economic_region: "Поволжский",
+                subject: "Астраханская область",
+                capital: "Астрахань",
+                area: "49024 км2",
+                population: "946580",
+                organizations: "47",
+                authors: "3294"
+            },
+            {
+                region: "elib26",
+                country: "Российская Федерация",
+                federal_district: "Центральный федеральный округ",
+                economic_region: "Центрально-Черноземный",
+                subject: "Белгородская область",
+                capital: "Белгород",
+                area: "27134 км2",
+                population: "1482025",
+                organizations: "75",
+                authors: "6798"
+            },
+            {
+                region: "elib27",
+                country: "Российская Федерация",
+                federal_district: "Центральный федеральный округ",
+                economic_region: "Центральный",
+                subject: "Брянская область",
+                capital: "Брянск",
+                area: "34857 км2",
+                population: "1132795",
+                organizations: "44",
+                authors: "2040"
+            },
+            {
+                region: "elib28",
+                country: "Российская Федерация",
+                federal_district: "Центральный федеральный округ",
+                economic_region: "Центральный",
+                subject: "Владимирская область",
+                capital: "Владимир",
+                area: "29084 км2",
+                population: "1297936",
+                organizations: "111",
+                authors: "2567"
+            },
+            {
+                region: "elib29",
+                country: "Российская Федерация",
+                federal_district: "Южный федеральный округ",
+                economic_region: "Поволжский",
+                subject: "Волгоградская область",
+                capital: "Волгоград",
+                area: "112877 км2",
+                population: "2434046",
+                organizations: "101",
+                authors: "8822"
+            },
+            {
+                region: "elib30",
+                country: "Российская Федерация",
+                federal_district: "Северо-Западный федеральный округ",
+                economic_region: "Северный",
+                subject: "Вологодская область",
+                capital: "Вологда",
+                area: "144527 км2",
+                population: "1115371",
+                organizations: "57",
+                authors: "2133"
+            },
+            {
+                region: "elib31",
+                country: "Российская Федерация",
+                federal_district: "Центральный федеральный округ",
+                economic_region: "Центрально-Черноземный",
+                subject: "Воронежская область",
+                capital: "Воронеж",
+                area: "52216 км2",
+                population: "2260045",
+                organizations: "211",
+                authors: "12736"
+            }
+        ];
+
+        // Переменные для состояния
+        let currentPage = 1;
+        let rowsPerPage = 25;
+        let currentSort = { column: null, direction: 'asc' };
+        let filteredData = [...regionsData];
+
+        // Инициализация таблицы
+        function initTable() {
+            renderTable();
+            setupEventListeners();
+            updatePagination();
+        }
+
+        // Рендер таблицы
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            const startIndex = (currentPage - 1) * rowsPerPage;
+            const endIndex = startIndex + rowsPerPage;
+            const pageData = filteredData.slice(startIndex, endIndex);
+
+            pageData.forEach(region => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${region.region}</td>
+                    <td>${region.country}</td>
+                    <td>${region.federal_district}</td>
+                    <td>${region.economic_region}</td>
+                    <td>${region.subject}</td>
+                    <td>${region.capital}</td>
+                    <td>${region.area}</td>
+                    <td>${region.population}</td>
+                    <td>${region.organizations}</td>
+                    <td>${region.authors}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Настройка обработчиков событий
+        function setupEventListeners() {
+            // Поиск
+            document.getElementById('searchInput').addEventListener('input', function(e) {
+                const searchTerm = e.target.value.toLowerCase();
+                filterData(searchTerm);
+            });
+
+            // Очистка поиска
+            document.getElementById('clearSearch').addEventListener('click', function() {
+                document.getElementById('searchInput').value = '';
+                filterData('');
+            });
+
+            // Сортировка
+            document.querySelectorAll('.sortable').forEach(header => {
+                header.addEventListener('click', function() {
+                    const column = this.dataset.sort;
+                    sortData(column);
+                });
+            });
+
+            // Изменение количества строк
+            document.getElementById('rowsPerPage').addEventListener('change', function(e) {
+                rowsPerPage = parseInt(e.target.value);
+                currentPage = 1;
+                renderTable();
+                updatePagination();
+            });
+
+            // Экспорт
+            document.getElementById('exportBtn').addEventListener('click', exportToCSV);
+        }
+
+        // Фильтрация данных
+        function filterData(searchTerm) {
+            if (searchTerm === '') {
+                filteredData = [...regionsData];
+            } else {
+                filteredData = regionsData.filter(region => {
+                    return Object.values(region).some(value => 
+                        value.toString().toLowerCase().includes(searchTerm)
+                    );
+                });
+            }
+            currentPage = 1;
+            renderTable();
+            updatePagination();
+        }
+
+        // Сортировка данных
+        function sortData(column) {
+            if (currentSort.column === column) {
+                currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSort.column = column;
+                currentSort.direction = 'asc';
+            }
+
+            filteredData.sort((a, b) => {
+                let aValue = a[column];
+                let bValue = b[column];
+
+                // Попытка численного сравнения
+                if (!isNaN(aValue) && !isNaN(bValue)) {
+                    aValue = parseFloat(aValue);
+                    bValue = parseFloat(bValue);
+                }
+
+                if (aValue < bValue) return currentSort.direction === 'asc' ? -1 : 1;
+                if (aValue > bValue) return currentSort.direction === 'asc' ? 1 : -1;
+                return 0;
+            });
+
+            renderTable();
+            updateSortIcons();
+        }
+
+        // Обновление иконок сортировки
+        function updateSortIcons() {
+            document.querySelectorAll('.sortable i').forEach(icon => {
+                icon.className = 'fas fa-sort';
+            });
+
+            if (currentSort.column) {
+                const activeHeader = document.querySelector(`[data-sort="${currentSort.column}"] i`);
+                if (activeHeader) {
+                    activeHeader.className = currentSort.direction === 'asc' 
+                        ? 'fas fa-sort-up' 
+                        : 'fas fa-sort-down';
+                }
+            }
+        }
+
+        // Обновление пагинации
+        function updatePagination() {
+            const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+            const paginationInfo = document.getElementById('paginationInfo');
+            const paginationControls = document.getElementById('paginationControls');
+
+            paginationInfo.textContent = `Страница ${currentPage} из ${totalPages} (всего: ${filteredData.length})`;
+
+            paginationControls.innerHTML = '';
+
+            // Кнопка "Назад"
+            const prevButton = document.createElement('button');
+            prevButton.className = 'btn btn-outline-primary btn-sm';
+            prevButton.innerHTML = '<i class="fas fa-chevron-left"></i>';
+            prevButton.disabled = currentPage === 1;
+            prevButton.addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                    updatePagination();
+                }
+            });
+            paginationControls.appendChild(prevButton);
+
+            // Номера страниц
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
+                    const pageButton = document.createElement('button');
+                    pageButton.className = `btn btn-sm ${i === currentPage ? 'btn-primary' : 'btn-outline-primary'}`;
+                    pageButton.textContent = i;
+                    pageButton.addEventListener('click', () => {
+                        currentPage = i;
+                        renderTable();
+                        updatePagination();
+                    });
+                    paginationControls.appendChild(pageButton);
+                } else if (i === currentPage - 2 || i === currentPage + 2) {
+                    const ellipsis = document.createElement('span');
+                    ellipsis.className = 'mx-1';
+                    ellipsis.textContent = '...';
+                    paginationControls.appendChild(ellipsis);
+                }
+            }
+
+            // Кнопка "Вперед"
+            const nextButton = document.createElement('button');
+            nextButton.className = 'btn btn-outline-primary btn-sm';
+            nextButton.innerHTML = '<i class="fas fa-chevron-right"></i>';
+            nextButton.disabled = currentPage === totalPages;
+            nextButton.addEventListener('click', () => {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderTable();
+                    updatePagination();
+                }
+            });
+            paginationControls.appendChild(nextButton);
+        }
+
+        // Экспорт в CSV
+        function exportToCSV() {
+            const headers = ['Регион', 'Страна', 'Федеральный округ', 'Экономический район', 'Субъект РФ', 'Столица', 'Площадь территории', 'Население', 'Число организаций', 'Число авторов научных публикаций'];
+            const csvContent = [
+                headers.join(','),
+                ...filteredData.map(region => [
+                    region.region,
+                    region.country,
+                    region.federal_district,
+                    region.economic_region,
+                    region.subject,
+                    region.capital,
+                    region.area,
+                    region.population,
+                    region.organizations,
+                    region.authors
+                ].join(','))
+            ].join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'научная_активность_регионов.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Инициализация при загрузке
+        document.addEventListener('DOMContentLoaded', initTable);
+    </script>
+</body>
+</html>
